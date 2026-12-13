@@ -1,10 +1,13 @@
 {
   "//": "=== 1. 代理來源網址設定（支援純 IP:Port 或 socks5://IP:Port） ===",
   "sources": [
+    "https://raw.githubusercontent.com/stormsia/proxy-list/refs/heads/main/socks5.txt",
     "https://raw.githubusercontent.com/iplocate/free-proxy-list/refs/heads/main/protocols/socks5.txt",
     "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/refs/heads/master/socks5.txt",
     "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt",
-    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.txt"
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.txt",
+    "https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.txt",
+    "https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/refs/heads/main/proxies/socks5.txt"
   ],
 
   "//_count": "最終保留的最快節點數量上限",
