@@ -1,14 +1,32 @@
 {
+  "//": "=== 代理來源網址設定（可直接新增多個網址，注意最後一項不要加逗號） ===",
   "sources": [
     "https://raw.githubusercontent.com/iplocate/free-proxy-list/refs/heads/main/protocols/socks5.txt",
     "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/refs/heads/master/socks5.txt",
-    "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt"
+    "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt",
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.txt"
   ],
+
+  "//_target_count": "最終保留的最快節點數量上限（預設 100 個）",
   "target_count": 100,
+
+  "//_min_speed_mbps": "最低速度門檻（單位 MB/s），低於此速度視為失敗並計入黑名單次數",
   "min_speed_mbps": 1.0,
+
+  "//_tiers": "以下兩項僅用於在 Actions 運行日誌中分類統計各速度區間的節點數量",
   "tier_high_mbps": 10.0,
   "tier_mid_mbps": 5.0,
+
+  "//_connect_timeout_sec": "第一階段連通 MEGA 的最大超時秒數（超過此秒數視為失敗）",
   "connect_timeout_sec": 5.0,
+
+  "//_speed_test_duration_sec": "第二階段開始傳輸數據後的純下載測速秒數（建議 1.5 ~ 2.0）",
   "speed_test_duration_sec": 1.5,
+
+  "//_blacklist": "連續失敗（連不上或速度不達標）達幾次後拉黑、以及拉黑冷卻天數",
+  "max_fail_count": 3,
+  "blacklist_days": 7,
+
+  "//_output_file": "輸出的純 IP:端口 檔案名稱",
   "output_file": "socks5.txt"
 }
