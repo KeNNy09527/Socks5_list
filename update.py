@@ -325,7 +325,7 @@ def main():
     now = time.time()
     newly_banned = 0
     for p in candidates:
-        if p in qualified_set:
+        if p in alive_set:
             if p in blacklist:
                 del blacklist[p]
         else:
