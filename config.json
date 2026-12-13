@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "https://githubusercontent.com",
+    "https://githubusercontent.com",
+    "https://githubusercontent.com"
+  ],
+  "target_count": 100,
+  "min_speed_mbps": 1.0,
+  "tier_high_mbps": 10.0,
+  "tier_mid_mbps": 5.0,
+  "connect_timeout_sec": 5.0,
+  "speed_test_duration_sec": 1.5,
+  "output_file": "socks5.txt"
+}
