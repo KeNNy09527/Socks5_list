@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime, timezone, timedelta
 import json
 import os
 import re
@@ -10,7 +11,6 @@ import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# 使用單詞拼接防止網址在複製貼上時被系統自動截斷
 BASE_RAW = "https://" + "raw." + "githubusercontent" + ".com/"
 DEFAULT_CONFIG = {
     "sources": [
@@ -23,24 +23,33 @@ DEFAULT_CONFIG = {
     "tier_high_mbps": 10.0,
     "tier_mid_mbps": 5.0,
     "connect_timeout_sec": 5.0,
-    "speed_test_duration_sec": 1.5,
+    "speed_test_duration_sec": 2.5,
+    "speed_warmup_sec": 0.8,
+    "preferred_countries": ["HK", "SG", "JP", "TW", "NL", "DE"],
+    "preferred_region_boost": 1.25,
     "max_fail_count": 3,
     "blacklist_days": 7,
+    "stale_unbanned_days": 3,
     "output_file": "socks5.txt",
+    "jd_output_file": "socks5_jd.txt",
+    "report_file": "report.md",
+    "vip_file": "vip.txt",
 }
 
-MEGA_CHECK_URL = "https://" + "mega.nz/favicon.ico"
-SPEED_TEST_URL = "https://" + "speed." + "cloudflare" + ".com/__down?bytes=25000000"
+MEGA_API_URL = "https://" + "g.api.mega." + "co.nz/cs"
+SPEED_TEST_URL = "https://" + "speed." + "cloudflare" + ".com/__down?bytes=40000000"
+GEOIP_BATCH_URL = "http://" + "ip-api." + "com/batch?fields=status,countryCode,country,query"
 BLACKLIST_FILE = "blacklist.json"
+
 MAX_WORKERS_CHECK = 200
 MAX_WORKERS_SPEED = 15
+PROXY_REGEX = re.compile(r"^(?:socks5h?://)?(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})$", re.IGNORECASE)
 
 def load_config(config_path="config.json"):
     cfg = DEFAULT_CONFIG.copy()
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             raw_text = f.read()
-        # 過濾掉 // 或 # 開頭的註釋行
         cleaned_lines = [
             line for line in raw_text.splitlines()
             if not line.strip().startswith(("//", "#"))
@@ -56,8 +65,22 @@ def load_config(config_path="config.json"):
         print(f"讀取 config.json 發生錯誤 ({e})，改用內建預設參數")
     return cfg
 
-def load_blacklist(blacklist_days):
-    """載入黑名單並自動釋放已超過冷卻天數的過期紀錄"""
+def load_vip_pool(vip_file):
+    vips = set()
+    if not os.path.exists(vip_file):
+        return vips
+    try:
+        with open(vip_file, "r", encoding="utf-8") as f:
+            for line in f:
+                m = PROXY_REGEX.match(line.strip())
+                if m:
+                    vips.add(m.group(1))
+        print(f"已載入 VIP 歷史高速節點池: {len(vips)} 個")
+    except Exception:
+        pass
+    return vips
+
+def load_blacklist(blacklist_days, stale_days):
     if not os.path.exists(BLACKLIST_FILE):
         return {}
     try:
@@ -68,18 +91,24 @@ def load_blacklist(blacklist_days):
 
     now = time.time()
     cooldown_sec = blacklist_days * 86400
+    stale_sec = stale_days * 86400
     cleaned = {}
-    expired_count = 0
+    expired_banned = 0
+    purged_stale = 0
 
     for proxy, info in data.items():
         banned_at = info.get("banned_at", 0)
+        last_seen = info.get("last_seen", now)
         if banned_at > 0 and (now - banned_at) >= cooldown_sec:
-            expired_count += 1
+            expired_banned += 1
+            continue
+        if banned_at == 0 and (now - last_seen) >= stale_sec:
+            purged_stale += 1
             continue
         cleaned[proxy] = info
 
-    if expired_count > 0:
-        print(f"已自動釋放 {expired_count} 個超過 {blacklist_days} 天冷卻期的舊節點")
+    if expired_banned > 0 or purged_stale > 0:
+        print(f"黑名單維護：釋放過期拉黑 {expired_banned} 個，清理長期未出現舊紀錄 {purged_stale} 個")
     return cleaned
 
 def save_blacklist(data):
@@ -88,9 +117,6 @@ def save_blacklist(data):
 
 def fetch_proxies(sources):
     proxies = set()
-    # 匹配純 IP:Port 或 socks5://IP:Port / socks5h://IP:Port
-    proxy_pattern = re.compile(r"^(?:socks5h?://)?(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})$", re.IGNORECASE)
-
     for url in sources:
         url = url.strip()
         if not url or url.startswith(("#", "//")):
@@ -103,68 +129,123 @@ def fetch_proxies(sources):
                     line = line.strip()
                     if not line or line.startswith("#"):
                         continue
-                    match = proxy_pattern.match(line)
+                    match = PROXY_REGEX.match(line)
                     if match:
                         proxies.add(match.group(1))
             print(f"成功抓取來源: {url}")
         except Exception as e:
             print(f"抓取失敗 {url}: {e}")
-    return list(proxies)
+    return proxies
 
-def check_mega_alive(proxy, timeout):
+def check_mega_api_and_quota(proxy, timeout):
+    """第一階段：透過 MEGA 官方 API 驗證連通性，並過濾配額超限 (-17) 或被限流 (-3/-4) 的 IP"""
     proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
+    # 發送輕量查詢請求測試 MEGA API 回應狀態
+    payload = [{"a": "g", "g": 1, "p": "00000000"}]
     try:
-        with requests.get(
-            MEGA_CHECK_URL,
+        resp = requests.post(
+            MEGA_API_URL,
+            json=payload,
             proxies=proxy_dict,
             timeout=timeout,
-            stream=True,
             verify=False,
-        ) as resp:
-            if resp.status_code == 200:
-                next(resp.iter_content(chunk_size=1), None)
-                return proxy
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            # 正常無配額限制的 IP 查詢不存在檔案會回傳 [-9] (ENOENT) 或 [-2] (EARGS)
+            # 若回傳 [-17] (EOVERQUOTA 配額已滿) 或 [-3]/[-4] (限流) 則直接淘汰
+            if isinstance(data, list) and len(data) > 0:
+                code = data[0]
+                if code in (-9, -2):
+                    return proxy
     except Exception:
         pass
     return None
 
-def measure_speed(proxy, read_seconds, min_speed):
+def lookup_geoip(proxies):
+    """批量查詢存活節點的國家地區（每次最多 100 個 IP，無需 API Key）"""
+    geo_map = {}
+    unique_ips = list({p.split(":")[0] for p in proxies})
+    for i in range(0, len(unique_ips), 100):
+        batch = unique_ips[i:i + 100]
+        try:
+            resp = requests.post(GEOIP_BATCH_URL, json=batch, timeout=10)
+            if resp.status_code == 200:
+                for item in resp.json():
+                    if item.get("status") == "success":
+                        ip = item.get("query")
+                        geo_map[ip] = (
+                            item.get("countryCode", "UN"),
+                            item.get("country", "Unknown"),
+                        )
+        except Exception as e:
+            print(f"GeoIP 批量查詢部分失敗: {e}")
+        time.sleep(0.5)
+    return geo_map
+
+def measure_sustained_speed(proxy, total_sec, warmup_sec, min_speed):
+    """第二階段：防脈衝持續測速，跳過前 warmup_sec 秒爆發，計算真實持續下載速度"""
     proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
     try:
         with requests.get(
             SPEED_TEST_URL,
             proxies=proxy_dict,
-            timeout=(4.0, 5.0),
+            timeout=(4.0, 6.0),
             stream=True,
             verify=False,
         ) as resp:
             if resp.status_code != 200:
                 return None
 
-            downloaded_bytes = 0
-            start_time = None
+            first_byte_time = None
+            measure_start_time = None
+            steady_bytes = 0
+            total_bytes = 0
 
             for chunk in resp.iter_content(chunk_size=65536):
                 if not chunk:
                     break
-                if start_time is None:
-                    start_time = time.perf_counter()
-                downloaded_bytes += len(chunk)
-                if (time.perf_counter() - start_time) >= read_seconds:
+                now = time.perf_counter()
+                if first_byte_time is None:
+                    first_byte_time = now
+
+                elapsed_since_first = now - first_byte_time
+                total_bytes += len(chunk)
+
+                # 過了預熱期才開始累計穩定傳輸量
+                if elapsed_since_first >= warmup_sec:
+                    if measure_start_time is None:
+                        measure_start_time = now
+                    steady_bytes += len(chunk)
+
+                if elapsed_since_first >= total_sec:
                     break
 
-            if start_time is not None and downloaded_bytes > 0:
-                total_elapsed = time.perf_counter() - start_time
-                if total_elapsed > 0:
-                    speed_mbps = (downloaded_bytes / (1024 * 1024)) / total_elapsed
-                    if speed_mbps >= min_speed:
-                        return (proxy, speed_mbps)
+            if first_byte_time is None:
+                return None
+
+            end_time = time.perf_counter()
+            # 若在預熱期內就已把 40MB 全部下載完，代表極高速，直接用總時間計算
+            if measure_start_time is None or steady_bytes == 0:
+                total_elapsed = end_time - first_byte_time
+                if total_elapsed > 0 and total_bytes > 0:
+                    speed_mbps = (total_bytes / (1024 * 1024)) / total_elapsed
+                else:
+                    return None
+            else:
+                steady_elapsed = end_time - measure_start_time
+                if steady_elapsed <= 0:
+                    return None
+                speed_mbps = (steady_bytes / (1024 * 1024)) / steady_elapsed
+
+            if speed_mbps >= min_speed:
+                return (proxy, speed_mbps)
     except Exception:
         pass
     return None
 
 def main():
-    parser = argparse.ArgumentParser(description="SOCKS5 代理自動抓取與測速腳本")
+    parser = argparse.ArgumentParser(description="MEGA 專用 SOCKS5 代理自動抓取與進階測速腳本")
     parser.add_argument("--config", default="config.json", help="設定檔路徑")
     parser.add_argument("--count", type=int, help="覆蓋保留節點數量")
     parser.add_argument("--min-speed", type=float, help="覆蓋最低速度門檻 (MB/s)")
@@ -175,92 +256,28 @@ def main():
     target_count = args.count if args.count is not None else cfg["target_count"]
     min_speed = args.min_speed if args.min_speed is not None else cfg["min_speed_mbps"]
     conn_timeout = args.timeout if args.timeout is not None else cfg["connect_timeout_sec"]
-    read_sec = cfg["speed_test_duration_sec"]
+    total_sec = cfg["speed_test_duration_sec"]
+    warmup_sec = cfg.get("speed_warmup_sec", 0.8)
     high_mbps = cfg["tier_high_mbps"]
     mid_mbps = cfg["tier_mid_mbps"]
+    pref_countries = set(cfg.get("preferred_countries", []))
+    region_boost = cfg.get("preferred_region_boost", 1.25)
     max_fails = cfg.get("max_fail_count", 3)
     bl_days = cfg.get("blacklist_days", 7)
+    stale_days = cfg.get("stale_unbanned_days", 3)
+
     output_file = cfg["output_file"]
+    jd_output_file = cfg.get("jd_output_file", "socks5_jd.txt")
+    report_file = cfg.get("report_file", "report.md")
+    vip_file = cfg.get("vip_file", "vip.txt")
 
-    blacklist = load_blacklist(bl_days)
-    all_raw = fetch_proxies(cfg["sources"])
+    blacklist = load_blacklist(bl_days, stale_days)
+    vip_set = load_vip_pool(vip_file)
+    fetched_set = fetch_proxies(cfg["sources"])
 
-    # 過濾掉處於 7 天冷卻期的節點
+    # 合併公開來源與 VIP 歷史高速節點
+    all_raw = fetched_set | vip_set
+
     candidates = []
     skipped_count = 0
     for p in all_raw:
-        if p in blacklist and blacklist[p].get("banned_at", 0) > 0:
-            skipped_count += 1
-        else:
-            candidates.append(p)
-
-    print(f"去重後共 {len(all_raw)} 個節點，跳過黑名單冷卻中節點 {skipped_count} 個，本次實際測試 {len(candidates)} 個")
-
-    # 第一階段：驗證連通性
-    alive_set = set()
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS_CHECK) as executor:
-        futures = {executor.submit(check_mega_alive, p, conn_timeout): p for p in candidates}
-        for future in as_completed(futures):
-            res = future.result()
-            if res:
-                alive_set.add(res)
-
-    print(f"第一階段完成：{conn_timeout} 秒內連通 MEGA 的節點共 {len(alive_set)} 個")
-
-    # 第二階段：純下載測速（只有 >= min_speed 的才會進入 measured）
-    measured = []
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS_SPEED) as executor:
-        futures = {executor.submit(measure_speed, p, read_sec, min_speed): p for p in alive_set}
-        for future in as_completed(futures):
-            res = future.result()
-            if res:
-                measured.append(res)
-
-    # 取得本次「既連通 MEGA 又達到最低速度標準」的最終合格集合
-    qualified_set = {p[0] for p in measured}
-    slow_or_failed_speed_count = len(alive_set) - len(qualified_set)
-    print(f"第二階段完成：速度達標 (>={min_speed} MB/s) 共 {len(qualified_set)} 個，速度過慢淘汰 {slow_or_failed_speed_count} 個（計入失敗次數）")
-
-    # 統一結算所有候選節點的成敗與黑名單狀態
-    now = time.time()
-    newly_banned = 0
-    for p in candidates:
-        if p in qualified_set:
-            # 只有「連通 MEGA + 速度達標」才算真正成功，失敗計數直接清零
-            if p in blacklist:
-                del blacklist[p]
-        else:
-            # 「連不上 MEGA」或「連上但速度低於 min_speed_mbps」一律算失敗 1 次
-            fails = blacklist.get(p, {}).get("fails", 0) + 1
-            if fails >= max_fails:
-                blacklist[p] = {"fails": fails, "banned_at": now}
-                newly_banned += 1
-            else:
-                blacklist[p] = {"fails": fails, "banned_at": 0}
-
-    total_banned = sum(1 for v in blacklist.values() if v.get("banned_at", 0) > 0)
-    print(f"黑名單更新：本次新增拉黑 {newly_banned} 個節點（連續失敗達 {max_fails} 次），目前黑名單總計 {total_banned} 個")
-    save_blacklist(blacklist)
-
-    # 嚴格依速度由快到慢排序並輸出純 IP:端口
-    measured.sort(key=lambda x: x[1], reverse=True)
-
-    tier_high = [p for p in measured if p[1] >= high_mbps]
-    tier_mid  = [p for p in measured if mid_mbps <= p[1] < high_mbps]
-    tier_low  = [p for p in measured if min_speed <= p[1] < mid_mbps]
-
-    print(f"測速分佈：>={high_mbps}MB/s 有 {len(tier_high)} 個 | {mid_mbps}~{high_mbps}MB/s 有 {len(tier_mid)} 個 | {min_speed}~{mid_mbps}MB/s 有 {len(tier_low)} 個")
-
-    final_selection = measured[:target_count]
-    result_lines = [p[0] for p in final_selection]
-
-    if final_selection:
-        print(f"最終寫入 {len(result_lines)} 個節點，最高速: {final_selection[0][0]} ({final_selection[0][1]:.2f} MB/s)，第 {len(final_selection)} 名: {final_selection[-1][1]:.2f} MB/s")
-    else:
-        print(f"本次未找到 >= {min_speed} MB/s 的節點。")
-
-    with open(output_file, "w", encoding="utf-8") as f:
-        f.write("\n".join(result_lines) + ("\n" if result_lines else ""))
-
-if __name__ == "__main__":
-    main()
