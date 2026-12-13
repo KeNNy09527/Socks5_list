@@ -6,18 +6,23 @@ import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# 使用字串拼接防止網址被自動截斷
-BASE_RAW = "https://raw.githubusercontent.com/"
+# 使用拼接防止網址被截斷
+BASE_RAW = "https://" + "https://githubusercontent.com"
 SOURCES = [
     BASE_RAW + "iplocate/free-proxy-list/refs/heads/main/protocols/socks5.txt",
     BASE_RAW + "TheSpeedX/PROXY-List/refs/heads/master/socks5.txt",
     BASE_RAW + "hookzof/socks5_list/master/proxy.txt",
 ]
 
-TEST_URL = "https://mega.nz" + "favicon.ico"
-TIMEOUT = 6.0        # 單個代理最大超時秒數
-MAX_WORKERS = 200    # 併發測速線程數
-TOP_N = 100          # 只保留最快的前 100 個
+MEGA_CHECK_URL = "https://" + "mega.nz/favicon.ico"
+# 向 Cloudflare 請求 16MB 純數據流，限時 1.5 秒測出真實速度
+SPEED_TEST_URL = "https://" + "https://cloudflare.com"
+
+CONNECT_TIMEOUT = 5.0    # 第一階段：5 秒內連通 MEGA
+MAX_READ_SECONDS = 1.5   # 每個節點最多只測 1.5 秒，不浪費流量
+MAX_WORKERS_CHECK = 200  # 第一階段高併發快篩
+MAX_WORKERS_SPEED = 10   # 第二階段低併發精測（避免網卡頻寬互搶）
+TARGET_COUNT = 100       # 目標數量：100 個
 
 def fetch_proxies():
     proxies = set()
@@ -30,59 +35,108 @@ def fetch_proxies():
                     line = line.strip()
                     if line and ":" in line and not line.startswith("#"):
                         proxies.add(line)
-            print(f"成功抓取: {url}")
         except Exception as e:
             print(f"抓取失敗 {url}: {e}")
-    print(f"去重後共獲取 {len(proxies)} 個候選 SOCKS5 節點")
+    print(f"去重後共獲取 {len(proxies)} 個候選節點")
     return list(proxies)
 
-def check_proxy(proxy):
-    proxy_dict = {
-        "http": f"socks5h://{proxy}",
-        "https": f"socks5h://{proxy}",
-    }
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-    }
-    start = time.perf_counter()
+def check_mega_alive(proxy):
+    """第一階段：5 秒內驗證能否連通 MEGA"""
+    proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
     try:
         with requests.get(
-            TEST_URL,
+            MEGA_CHECK_URL,
             proxies=proxy_dict,
-            headers=headers,
-            timeout=TIMEOUT,
+            timeout=CONNECT_TIMEOUT,
             stream=True,
             verify=False,
         ) as resp:
             if resp.status_code == 200:
                 next(resp.iter_content(chunk_size=1), None)
-                latency = time.perf_counter() - start
-                return (proxy, latency)
+                return proxy
+    except Exception:
+        pass
+    return None
+
+def measure_speed(proxy):
+    """第二階段：限時 1.5 秒測量真實下載吞吐量 (MB/s)"""
+    proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
+    try:
+        with requests.get(
+            SPEED_TEST_URL,
+            proxies=proxy_dict,
+            timeout=(3.0, MAX_READ_SECONDS + 1.0),
+            stream=True,
+            verify=False,
+        ) as resp:
+            if resp.status_code != 200:
+                return None
+
+            downloaded_bytes = 0
+            start_time = time.perf_counter()
+
+            for chunk in resp.iter_content(chunk_size=65536):
+                if not chunk:
+                    break
+                downloaded_bytes += len(chunk)
+                elapsed = time.perf_counter() - start_time
+                if elapsed >= MAX_READ_SECONDS:
+                    break
+
+            total_elapsed = time.perf_counter() - start_time
+            if total_elapsed > 0 and downloaded_bytes > 0:
+                speed_mbps = (downloaded_bytes / (1024 * 1024)) / total_elapsed
+                # 只要達到最低標準 1.0 MB/s 就先記錄下來
+                if speed_mbps >= 1.0:
+                    return (proxy, speed_mbps)
     except Exception:
         pass
     return None
 
 def main():
     candidates = fetch_proxies()
-    valid_proxies = []
 
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        futures = {executor.submit(check_proxy, p): p for p in candidates}
+    # 1. 快篩 5 秒內能連通 MEGA 的節點
+    alive_proxies = []
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS_CHECK) as executor:
+        futures = {executor.submit(check_mega_alive, p): p for p in candidates}
         for future in as_completed(futures):
-            result = future.result()
-            if result:
-                valid_proxies.append(result)
+            res = future.result()
+            if res:
+                alive_proxies.append(res)
 
-    # 按延遲從低到高排序，取前 100 個
-    valid_proxies.sort(key=lambda x: x[1])
-    top_proxies = [p[0] for p in valid_proxies[:TOP_N]]
+    print(f"第一階段完成：5 秒內連通 MEGA 的節點共 {len(alive_proxies)} 個")
 
-    print(f"測試完成！有效節點: {len(valid_proxies)} 個，已寫入最快前 {len(top_proxies)} 個。")
-    if valid_proxies:
-        print(f"最快節點: {valid_proxies[0][0]} ({valid_proxies[0][1]:.2f}s)")
+    # 2. 測量有效節點的真實下載速度
+    measured = []
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS_SPEED) as executor:
+        futures = {executor.submit(measure_speed, p): p for p in alive_proxies}
+        for future in as_completed(futures):
+            res = future.result()
+            if res:
+                measured.append(res)
+
+    # 按速度由高到低排序
+    measured.sort(key=lambda x: x[1], reverse=True)
+
+    # 3. 分級統計與遞補篩選（10 MB/s -> 5 MB/s -> 1 MB/s，上限 100 個）
+    tier_10 = [p for p in measured if p[1] >= 10.0]
+    tier_5  = [p for p in measured if 5.0 <= p[1] < 10.0]
+    tier_1  = [p for p in measured if 1.0 <= p[1] < 5.0]
+
+    print(f"測速分佈：>=10MB/s 有 {len(tier_10)} 個 | 5~10MB/s 有 {len(tier_5)} 個 | 1~5MB/s 有 {len(tier_1)} 個")
+
+    # 因為 measured 已經按速度由高到低排好序，直接取前 100 個即自動滿足「先拿 10MB/s，不足用 5MB/s 補，再不足用 1MB/s 補」
+    final_selection = measured[:TARGET_COUNT]
+    result_lines = [p[0] for p in final_selection]
+
+    if final_selection:
+        print(f"最終寫入 {len(result_lines)} 個節點，最高速: {final_selection[0][0]} ({final_selection[0][1]:.2f} MB/s)，第 {len(final_selection)} 名: {final_selection[-1][1]:.2f} MB/s")
+    else:
+        print("本次未找到 >= 1.0 MB/s 的節點。")
 
     with open("socks5.txt", "w", encoding="utf-8") as f:
-        f.write("\n".join(top_proxies) + ("\n" if top_proxies else ""))
+        f.write("\n".join(result_lines) + ("\n" if result_lines else ""))
 
 if __name__ == "__main__":
     main()
