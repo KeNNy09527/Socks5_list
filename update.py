@@ -1,5 +1,7 @@
 import argparse
 import json
+import os
+import re
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -8,7 +10,7 @@ import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# 預設後備設定（若找不到 config.json 時使用）
+# 使用單詞拼接防止網址在複製貼上時被系統自動截斷
 BASE_RAW = "https://" + "raw." + "githubusercontent" + ".com/"
 DEFAULT_CONFIG = {
     "sources": [
@@ -22,11 +24,14 @@ DEFAULT_CONFIG = {
     "tier_mid_mbps": 5.0,
     "connect_timeout_sec": 5.0,
     "speed_test_duration_sec": 1.5,
+    "max_fail_count": 3,
+    "blacklist_days": 7,
     "output_file": "socks5.txt",
 }
 
 MEGA_CHECK_URL = "https://" + "mega.nz/favicon.ico"
 SPEED_TEST_URL = "https://" + "speed." + "cloudflare" + ".com/__down?bytes=25000000"
+BLACKLIST_FILE = "blacklist.json"
 MAX_WORKERS_CHECK = 200
 MAX_WORKERS_SPEED = 15
 
@@ -34,18 +39,61 @@ def load_config(config_path="config.json"):
     cfg = DEFAULT_CONFIG.copy()
     try:
         with open(config_path, "r", encoding="utf-8") as f:
-            user_cfg = json.load(f)
-            cfg.update(user_cfg)
+            raw_text = f.read()
+        # 過濾掉 // 或 # 開頭的註釋行
+        cleaned_lines = [
+            line for line in raw_text.splitlines()
+            if not line.strip().startswith(("//", "#"))
+        ]
+        user_cfg = json.loads("\n".join(cleaned_lines))
+        for k, v in user_cfg.items():
+            if not k.startswith(("//", "_comment")):
+                cfg[k] = v
         print(f"已載入設定檔: {config_path}")
     except FileNotFoundError:
         print("未找到 config.json，使用內建預設參數")
+    except Exception as e:
+        print(f"讀取 config.json 發生錯誤 ({e})，改用內建預設參數")
     return cfg
+
+def load_blacklist(blacklist_days):
+    """載入黑名單並自動釋放已超過冷卻天數的過期紀錄"""
+    if not os.path.exists(BLACKLIST_FILE):
+        return {}
+    try:
+        with open(BLACKLIST_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return {}
+
+    now = time.time()
+    cooldown_sec = blacklist_days * 86400
+    cleaned = {}
+    expired_count = 0
+
+    for proxy, info in data.items():
+        banned_at = info.get("banned_at", 0)
+        if banned_at > 0 and (now - banned_at) >= cooldown_sec:
+            expired_count += 1
+            continue
+        cleaned[proxy] = info
+
+    if expired_count > 0:
+        print(f"已自動釋放 {expired_count} 個超過 {blacklist_days} 天冷卻期的舊節點")
+    return cleaned
+
+def save_blacklist(data):
+    with open(BLACKLIST_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
 
 def fetch_proxies(sources):
     proxies = set()
+    # 匹配純 IP:Port 或 socks5://IP:Port / socks5h://IP:Port
+    proxy_pattern = re.compile(r"^(?:socks5h?://)?(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})$", re.IGNORECASE)
+
     for url in sources:
         url = url.strip()
-        if not url or url.startswith("#"):
+        if not url or url.startswith(("#", "//")):
             continue
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -53,15 +101,14 @@ def fetch_proxies(sources):
                 lines = resp.read().decode("utf-8", errors="ignore").splitlines()
                 for line in lines:
                     line = line.strip()
-                    # 自動相容帶有 socks5:// 前綴的來源並清理為純 IP:Port
-                    if line.startswith("socks5://"):
-                        line = line.replace("socks5://", "", 1)
-                    if line and ":" in line and not line.startswith("#"):
-                        proxies.add(line)
+                    if not line or line.startswith("#"):
+                        continue
+                    match = proxy_pattern.match(line)
+                    if match:
+                        proxies.add(match.group(1))
             print(f"成功抓取來源: {url}")
         except Exception as e:
             print(f"抓取失敗 {url}: {e}")
-    print(f"去重後共獲取 {len(proxies)} 個候選節點")
     return list(proxies)
 
 def check_mega_alive(proxy, timeout):
@@ -131,31 +178,71 @@ def main():
     read_sec = cfg["speed_test_duration_sec"]
     high_mbps = cfg["tier_high_mbps"]
     mid_mbps = cfg["tier_mid_mbps"]
+    max_fails = cfg.get("max_fail_count", 3)
+    bl_days = cfg.get("blacklist_days", 7)
     output_file = cfg["output_file"]
 
-    candidates = fetch_proxies(cfg["sources"])
+    blacklist = load_blacklist(bl_days)
+    all_raw = fetch_proxies(cfg["sources"])
+
+    # 過濾掉處於 7 天冷卻期的節點
+    candidates = []
+    skipped_count = 0
+    for p in all_raw:
+        if p in blacklist and blacklist[p].get("banned_at", 0) > 0:
+            skipped_count += 1
+        else:
+            candidates.append(p)
+
+    print(f"去重後共 {len(all_raw)} 個節點，跳過黑名單冷卻中節點 {skipped_count} 個，本次實際測試 {len(candidates)} 個")
 
     # 第一階段：驗證連通性
-    alive_proxies = []
+    alive_set = set()
     with ThreadPoolExecutor(max_workers=MAX_WORKERS_CHECK) as executor:
         futures = {executor.submit(check_mega_alive, p, conn_timeout): p for p in candidates}
         for future in as_completed(futures):
             res = future.result()
             if res:
-                alive_proxies.append(res)
+                alive_set.add(res)
 
-    print(f"第一階段完成：{conn_timeout} 秒內連通 MEGA 的節點共 {len(alive_proxies)} 個")
+    print(f"第一階段完成：{conn_timeout} 秒內連通 MEGA 的節點共 {len(alive_set)} 個")
 
-    # 第二階段：純下載測速
+    # 第二階段：純下載測速（只有 >= min_speed 的才會進入 measured）
     measured = []
     with ThreadPoolExecutor(max_workers=MAX_WORKERS_SPEED) as executor:
-        futures = {executor.submit(measure_speed, p, read_sec, min_speed): p for p in alive_proxies}
+        futures = {executor.submit(measure_speed, p, read_sec, min_speed): p for p in alive_set}
         for future in as_completed(futures):
             res = future.result()
             if res:
                 measured.append(res)
 
-    # 嚴格依速度由快到慢排序
+    # 取得本次「既連通 MEGA 又達到最低速度標準」的最終合格集合
+    qualified_set = {p[0] for p in measured}
+    slow_or_failed_speed_count = len(alive_set) - len(qualified_set)
+    print(f"第二階段完成：速度達標 (>={min_speed} MB/s) 共 {len(qualified_set)} 個，速度過慢淘汰 {slow_or_failed_speed_count} 個（計入失敗次數）")
+
+    # 統一結算所有候選節點的成敗與黑名單狀態
+    now = time.time()
+    newly_banned = 0
+    for p in candidates:
+        if p in qualified_set:
+            # 只有「連通 MEGA + 速度達標」才算真正成功，失敗計數直接清零
+            if p in blacklist:
+                del blacklist[p]
+        else:
+            # 「連不上 MEGA」或「連上但速度低於 min_speed_mbps」一律算失敗 1 次
+            fails = blacklist.get(p, {}).get("fails", 0) + 1
+            if fails >= max_fails:
+                blacklist[p] = {"fails": fails, "banned_at": now}
+                newly_banned += 1
+            else:
+                blacklist[p] = {"fails": fails, "banned_at": 0}
+
+    total_banned = sum(1 for v in blacklist.values() if v.get("banned_at", 0) > 0)
+    print(f"黑名單更新：本次新增拉黑 {newly_banned} 個節點（連續失敗達 {max_fails} 次），目前黑名單總計 {total_banned} 個")
+    save_blacklist(blacklist)
+
+    # 嚴格依速度由快到慢排序並輸出純 IP:端口
     measured.sort(key=lambda x: x[1], reverse=True)
 
     tier_high = [p for p in measured if p[1] >= high_mbps]
@@ -165,7 +252,6 @@ def main():
     print(f"測速分佈：>={high_mbps}MB/s 有 {len(tier_high)} 個 | {mid_mbps}~{high_mbps}MB/s 有 {len(tier_mid)} 個 | {min_speed}~{mid_mbps}MB/s 有 {len(tier_low)} 個")
 
     final_selection = measured[:target_count]
-    # 保持純 IP:端口 格式
     result_lines = [p[0] for p in final_selection]
 
     if final_selection:
