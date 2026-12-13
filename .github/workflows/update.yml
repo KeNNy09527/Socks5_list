@@ -2,9 +2,9 @@ name: Update Fast SOCKS5 for MEGA
 
 on:
   schedule:
-    # 每天 UTC 00:00（即香港時間早上 08:00）自動更新一次
+    # 每天 UTC 00:00 = 香港時間早上 08:00 自動執行一次
     - cron: '0 0 * * *'
-  workflow_dispatch: # 保留手動觸發按鈕，需要下載前可隨時手動跑一次最新測速
+  workflow_dispatch: # 保留手動觸發按鈕，需要下載前可隨時手動點擊執行
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
 
       - name: Commit and push updated list
         run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.email "41898282+github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add socks5.txt
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 100 fast SOCKS5 proxies" && git push)
+          git add socks5.txt blacklist.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 100 fast SOCKS5 proxies and blacklist" && git push)
