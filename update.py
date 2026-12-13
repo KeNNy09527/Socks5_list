@@ -183,8 +183,7 @@ def lookup_geoip(proxies):
             print(f"GeoIP 批量查詢部分失敗: {e}")
         time.sleep(0.5)
     return geo_map
-
-
+    
 def measure_sustained_speed(proxy, total_sec, warmup_sec, min_speed):
     proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
     try:
@@ -221,23 +220,21 @@ def measure_sustained_speed(proxy, total_sec, warmup_sec, min_speed):
                 if elapsed_since_first >= total_sec:
                     break
 
-            if first_byte_time is None:
+            if first_byte_time is None or total_bytes == 0:
                 return None
 
             end_time = time.perf_counter()
-            if measure_start_time is None or steady_bytes == 0:
-                total_elapsed = end_time - first_byte_time
-                if total_elapsed > 0 and total_bytes > 0:
-                    speed_mbps = (total_bytes / (1024 * 1024)) / total_elapsed
-                else:
-                    return None
-            else:
-                steady_elapsed = end_time - measure_start_time
-                if steady_elapsed <= 0:
-                    return None
-                speed_mbps = (steady_bytes / (1024 * 1024)) / steady_elapsed
+            steady_elapsed = (end_time - measure_start_time) if measure_start_time else 0.0
 
-            if speed_mbps >= min_speed:
+            # 只有當穩定階段真正持續了至少 0.5 秒以上，才採用穩定階段計算；否則用總耗時計算，防止除以極小時間導致虛高
+            if steady_elapsed >= 0.5 and steady_bytes > 0:
+                speed_mbps = (steady_bytes / (1024 * 1024)) / steady_elapsed
+            else:
+                total_elapsed = max(end_time - first_byte_time, 0.2)
+                speed_mbps = (total_bytes / (1024 * 1024)) / total_elapsed
+
+            # 過濾掉明顯異常的緩存假速度（超過 300 MB/s 視為異常數據）
+            if min_speed <= speed_mbps <= 300.0:
                 return (proxy, speed_mbps)
     except Exception:
         pass
