@@ -31,5 +31,5 @@ jobs:
         run: |
           git config --local user.email "41898282+github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add socks5.txt blacklist.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 100 fast SOCKS5 proxies and blacklist" && git push)
+          git add socks5.txt socks5_jd.txt report.md vip.txt blacklist.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update MEGA SOCKS5 proxies, report, VIP pool and blacklist" && git push)
