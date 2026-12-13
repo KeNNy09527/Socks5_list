@@ -14,14 +14,14 @@
   "target_count": 200,
 
   "//_speed": "最低持續下載速度門檻 (MB/s)，低於此速度視為失敗並計入黑名單次數",
-  "min_speed_mbps": 0.2,
+  "min_speed_mbps": 0.1,
   "tier_high_mbps": 10.0,
   "tier_mid_mbps": 1.0,
 
   "//_timeouts": "MEGA API 連通超時秒數、測速總秒數、跳過前幾秒脈衝爆發",
   "connect_timeout_sec": 7.0,
   "speed_test_duration_sec": 2.5,
-  "speed_warmup_sec": 0.5,
+  "speed_warmup_sec": 0.3,
 
   "//_geo": "優先地區代碼（香港/新加坡/日本/台灣/荷蘭/德國）及排序加權倍數（1.0 為不加權）",
   "preferred_countries": ["HK", "SG", "JP", "TW", "NL", "DE"],
