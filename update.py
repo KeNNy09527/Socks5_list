@@ -7,7 +7,7 @@ import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # 使用拼接防止網址被截斷
-BASE_RAW = "https://" + "https://githubusercontent.com"
+BASE_RAW = "https://" + "raw." + "githubusercontent" + ".com/"
 SOURCES = [
     BASE_RAW + "iplocate/free-proxy-list/refs/heads/main/protocols/socks5.txt",
     BASE_RAW + "TheSpeedX/PROXY-List/refs/heads/master/socks5.txt",
