@@ -4,20 +4,19 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 import urllib3
 
-# 關閉 SSL 警告訊息，保持日誌乾淨
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-# 修正後的完整三個 SOCKS5 來源網址
+# 使用字串拼接防止網址被自動截斷
+BASE_RAW = "https://raw.githubusercontent.com/"
 SOURCES = [
-    "https://githubusercontent.com",
-    "https://githubusercontent.com",
-    "https://githubusercontent.com",
+    BASE_RAW + "iplocate/free-proxy-list/refs/heads/main/protocols/socks5.txt",
+    BASE_RAW + "TheSpeedX/PROXY-List/refs/heads/master/socks5.txt",
+    BASE_RAW + "hookzof/socks5_list/master/proxy.txt",
 ]
 
-# 改用 GET 請求 MEGA 靜態資源或首頁，避免 HEAD 請求被阻擋
-TEST_URL = "https://mega.nz"
-TIMEOUT = 6.0        # 放寬超時至 6 秒，避免免費代理因 TLS 握手慢被誤殺
-MAX_WORKERS = 200    # 提高併發數，加快測試 6000+ 節點的速度
+TEST_URL = "https://mega.nz" + "favicon.ico"
+TIMEOUT = 6.0        # 單個代理最大超時秒數
+MAX_WORKERS = 200    # 併發測速線程數
 TOP_N = 100          # 只保留最快的前 100 個
 
 def fetch_proxies():
@@ -47,7 +46,6 @@ def check_proxy(proxy):
     }
     start = time.perf_counter()
     try:
-        # 使用 GET + stream=True 只下載標頭與極少量數據，兼顧真實連通性與測速準確度
         with requests.get(
             TEST_URL,
             proxies=proxy_dict,
@@ -57,7 +55,6 @@ def check_proxy(proxy):
             verify=False,
         ) as resp:
             if resp.status_code == 200:
-                # 讀取 1 個 byte 確認數據流真正暢通
                 next(resp.iter_content(chunk_size=1), None)
                 latency = time.perf_counter() - start
                 return (proxy, latency)
