@@ -15,13 +15,12 @@ SOURCES = [
 ]
 
 MEGA_CHECK_URL = "https://" + "mega.nz/favicon.ico"
-# 向 Cloudflare 請求 16MB 純數據流，限時 1.5 秒測出真實速度
-SPEED_TEST_URL = "https://" + "https://cloudflare.com"
+SPEED_TEST_URL = "https://" + "speed." + "cloudflare" + ".com/__down?bytes=25000000"
 
 CONNECT_TIMEOUT = 5.0    # 第一階段：5 秒內連通 MEGA
-MAX_READ_SECONDS = 1.5   # 每個節點最多只測 1.5 秒，不浪費流量
+MAX_READ_SECONDS = 1.5   # 開始傳輸數據後，純下載測速 1.5 秒
 MAX_WORKERS_CHECK = 200  # 第一階段高併發快篩
-MAX_WORKERS_SPEED = 10   # 第二階段低併發精測（避免網卡頻寬互搶）
+MAX_WORKERS_SPEED = 15   # 第二階段適度併發精測
 TARGET_COUNT = 100       # 目標數量：100 個
 
 def fetch_proxies():
@@ -59,13 +58,13 @@ def check_mega_alive(proxy):
     return None
 
 def measure_speed(proxy):
-    """第二階段：限時 1.5 秒測量真實下載吞吐量 (MB/s)"""
+    """第二階段：放寬握手超時至 5 秒，收到數據後限時 1.5 秒測量純下載吞吐量"""
     proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
     try:
         with requests.get(
             SPEED_TEST_URL,
             proxies=proxy_dict,
-            timeout=(3.0, MAX_READ_SECONDS + 1.0),
+            timeout=(4.0, 5.0),
             stream=True,
             verify=False,
         ) as resp:
@@ -73,22 +72,25 @@ def measure_speed(proxy):
                 return None
 
             downloaded_bytes = 0
-            start_time = time.perf_counter()
+            start_time = None
 
             for chunk in resp.iter_content(chunk_size=65536):
                 if not chunk:
                     break
+                # 從收到第一個數據塊開始計時，排除握手延遲干擾
+                if start_time is None:
+                    start_time = time.perf_counter()
                 downloaded_bytes += len(chunk)
                 elapsed = time.perf_counter() - start_time
                 if elapsed >= MAX_READ_SECONDS:
                     break
 
-            total_elapsed = time.perf_counter() - start_time
-            if total_elapsed > 0 and downloaded_bytes > 0:
-                speed_mbps = (downloaded_bytes / (1024 * 1024)) / total_elapsed
-                # 只要達到最低標準 1.0 MB/s 就先記錄下來
-                if speed_mbps >= 1.0:
-                    return (proxy, speed_mbps)
+            if start_time is not None and downloaded_bytes > 0:
+                total_elapsed = time.perf_counter() - start_time
+                if total_elapsed > 0:
+                    speed_mbps = (downloaded_bytes / (1024 * 1024)) / total_elapsed
+                    if speed_mbps >= 1.0:
+                        return (proxy, speed_mbps)
     except Exception:
         pass
     return None
@@ -119,14 +121,13 @@ def main():
     # 按速度由高到低排序
     measured.sort(key=lambda x: x[1], reverse=True)
 
-    # 3. 分級統計與遞補篩選（10 MB/s -> 5 MB/s -> 1 MB/s，上限 100 個）
+    # 3. 分級統計與遞補篩選
     tier_10 = [p for p in measured if p[1] >= 10.0]
     tier_5  = [p for p in measured if 5.0 <= p[1] < 10.0]
     tier_1  = [p for p in measured if 1.0 <= p[1] < 5.0]
 
     print(f"測速分佈：>=10MB/s 有 {len(tier_10)} 個 | 5~10MB/s 有 {len(tier_5)} 個 | 1~5MB/s 有 {len(tier_1)} 個")
 
-    # 因為 measured 已經按速度由高到低排好序，直接取前 100 個即自動滿足「先拿 10MB/s，不足用 5MB/s 補，再不足用 1MB/s 補」
     final_selection = measured[:TARGET_COUNT]
     result_lines = [p[0] for p in final_selection]
 
