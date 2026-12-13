@@ -2,9 +2,9 @@ name: Update Fast SOCKS5 for MEGA
 
 on:
   schedule:
-    # 每 30 分鐘自動執行一次（免費代理失效快，建議 30 分鐘更新）
-    - cron: '*/30 * * * *'
-  workflow_dispatch: # 允許你在網頁上手動點擊按鈕立即更新
+    # 每天 UTC 00:00（即香港時間早上 08:00）自動更新一次
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 保留手動觸發按鈕，需要下載前可隨時手動跑一次最新測速
 
 permissions:
   contents: write
