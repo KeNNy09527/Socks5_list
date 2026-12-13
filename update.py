@@ -42,7 +42,7 @@ GEOIP_BATCH_URL = "http://" + "ip-api." + "com/batch?fields=status,countryCode,c
 BLACKLIST_FILE = "blacklist.json"
 
 MAX_WORKERS_CHECK = 200
-MAX_WORKERS_SPEED = 15
+MAX_WORKERS_SPEED = 8
 PROXY_REGEX = re.compile(r"^(?:socks5h?://)?(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})$", re.IGNORECASE)
 
 
@@ -141,9 +141,9 @@ def fetch_proxies(sources):
         except Exception as e:
             print(f"抓取失敗 {url}: {e}")
     return proxies
-
-
+    
 def check_mega_api_and_quota(proxy, timeout):
+    """第一階段：驗證連通 MEGA API 且未被標記配額超限 (-17)"""
     proxy_dict = {"http": f"socks5h://{proxy}", "https": f"socks5h://{proxy}"}
     payload = [{"a": "g", "g": 1, "p": "00000000"}]
     try:
@@ -157,12 +157,12 @@ def check_mega_api_and_quota(proxy, timeout):
         if resp.status_code == 200:
             data = resp.json()
             if isinstance(data, list) and len(data) > 0:
-                if data[0] in (-9, -2):
+                # 只要不是 -17 (配額超限) 或 -3 (暫時封鎖)，即視為有效健康節點
+                if data[0] not in (-17, -3):
                     return proxy
     except Exception:
         pass
     return None
-
 
 def lookup_geoip(proxies):
     geo_map = {}
