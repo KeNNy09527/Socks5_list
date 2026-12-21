@@ -27,9 +27,9 @@ jobs:
       - name: Run proxy tester
         run: python update.py
 
-      - name: Commit and push updated list
+      - name: Commit and push updated lists
         run: |
           git config --local user.email "41898282+github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add socks5.txt socks5_jd.txt report.md vip.txt blacklist.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update MEGA SOCKS5 proxies, report, VIP pool and blacklist" && git push)
+          git add socks5_mega_list.txt report_socks5_mega.md vip_mega.txt blacklist_mega.json socks5.txt report_socks5.md http.txt report_http.md https.txt report_https.md socks4.txt report_socks4.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update all proxy lists and speed reports" && git push)          
