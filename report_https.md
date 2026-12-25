@@ -1,109 +1,109 @@
 # 通用高速 HTTPS 代理測速報告（香港線路優化）
 
-- **最後更新時間**：`2026-12-24 16:35:33 HKT`
-- **連通存活總數**：`6521` 個
+- **最後更新時間**：`2026-12-25 16:43:50 HKT`
+- **連通存活總數**：`5913` 個
 - **最終收錄有效節點**：`100` 個
 - **優先地區加權**：`HK, JP, KR, SG, TW`（排序權重 ×1.35）
 
 | 排名 | 代理地址 (`IP:Port`) | 國家/城市 | 機房 / 電信商 (ISP) | 實測速度 (MB/s) | 標記 |
 | :---: | :--- | :--- | :--- | :---: | :---: |
-| 1 | `138.68.60.8:80` | United States Santa Clara (`US`) | DigitalOcean, LLC | **143.05** | - |
-| 2 | `138.68.60.8:3128` | United States Santa Clara (`US`) | DigitalOcean, LLC | **143.05** | - |
-| 3 | `107.6.73.192:3128` | United States Santa Clara (`US`) | Internap Holding LLC | **89.33** | - |
-| 4 | `139.162.78.109:8080` | Japan Tokyo (`JP`) | Akamai Technologies, Inc. | **44.62** | 優先地區 |
-| 5 | `139.162.78.109:80` | Japan Tokyo (`JP`) | Akamai Technologies, Inc. | **43.89** | 優先地區 |
-| 6 | `139.162.78.109:3128` | Japan Tokyo (`JP`) | Akamai Technologies, Inc. | **38.34** | 優先地區 |
-| 7 | `198.199.86.11:8080` | United States North Bergen (`US`) | DigitalOcean, LLC | **46.35** | - |
-| 8 | `198.199.86.11:3128` | United States North Bergen (`US`) | DigitalOcean, LLC | **46.02** | - |
-| 9 | `209.97.150.167:8080` | United States Clifton (`US`) | DigitalOcean, LLC | **45.85** | - |
-| 10 | `209.97.150.167:3128` | United States Clifton (`US`) | DigitalOcean, LLC | **44.97** | - |
-| 11 | `199.21.78.34:3128` | United States Dallas (`US`) | Internap Holding LLC | **43.80** | - |
-| 12 | `103.211.103.170:3128` | Hong Kong Kwun Tong (`HK`) | haoxiangyun | **31.30** | 優先地區 |
-| 13 | `134.199.192.3:3128` | United States Douglasville (`US`) | DigitalOcean, LLC | **42.22** | - |
-| 14 | `198.199.86.11:80` | United States North Bergen (`US`) | DigitalOcean, LLC | **42.01** | - |
-| 15 | `159.203.61.169:80` | Canada Toronto (`CA`) | DigitalOcean, LLC | **40.26** | - |
-| 16 | `159.203.61.169:3128` | Canada Toronto (`CA`) | DigitalOcean, LLC | **39.76** | - |
-| 17 | `159.203.61.169:8080` | Canada Toronto (`CA`) | DigitalOcean, LLC | **37.41** | - |
-| 18 | `134.209.29.120:8080` | United Kingdom Slough (`GB`) | DigitalOcean, LLC | **34.90** | - |
-| 19 | `134.209.29.120:3128` | United Kingdom Slough (`GB`) | DigitalOcean, LLC | **34.82** | - |
-| 20 | `176.111.37.5:39811` | Hong Kong Tsim Sha Tsui (`HK`) | Cogento Backbone Limited | **23.61** | 優先地區 |
-| 21 | `128.199.202.122:3128` | Singapore Singapore (`SG`) | DigitalOcean, LLC | **23.36** | 優先地區 |
-| 22 | `153.72.224.200:8080` | United States Santa Clara (`US`) | Google LLC | **31.12** | - |
-| 23 | `141.94.22.37:3128` | France Gravelines (`FR`) | OVH SAS | **30.83** | - |
-| 24 | `128.199.202.122:80` | Singapore Singapore (`SG`) | DigitalOcean, LLC | **22.58** | 優先地區 |
-| 25 | `140.238.32.108:3128` | Japan Tokyo (`JP`) | Oracle Corporation | **22.12** | 優先地區 |
-| 26 | `128.199.202.122:8080` | Singapore Singapore (`SG`) | DigitalOcean, LLC | **20.31** | 優先地區 |
-| 27 | `161.35.70.249:8080` | Germany Frankfurt am Main (`DE`) | DigitalOcean, LLC | **26.69** | - |
-| 28 | `153.72.224.120:8080` | United States Santa Clara (`US`) | Google LLC | **25.79** | - |
-| 29 | `153.72.71.193:8080` | United States Santa Clara (`US`) | Google LLC | **24.91** | - |
-| 30 | `153.72.71.193:8081` | United States Santa Clara (`US`) | Google LLC | **24.30** | - |
-| 31 | `153.72.71.191:8080` | United States Santa Clara (`US`) | Google LLC | **23.97** | - |
-| 32 | `153.72.71.145:8080` | United States Santa Clara (`US`) | Google LLC | **22.51** | - |
-| 33 | `34.96.238.40:8080` | Hong Kong Hong Kong (`HK`) | Google LLC | **16.24** | 優先地區 |
-| 34 | `153.72.71.145:8081` | United States Santa Clara (`US`) | Google LLC | **21.30** | - |
-| 35 | `153.72.71.191:8081` | United States Santa Clara (`US`) | Google LLC | **21.08** | - |
-| 36 | `153.72.224.32:8080` | United States Santa Clara (`US`) | Google LLC | **20.93** | - |
-| 37 | `153.72.224.240:8080` | United States Santa Clara (`US`) | Google LLC | **20.49** | - |
-| 38 | `153.72.71.139:8080` | United States Santa Clara (`US`) | Google LLC | **20.27** | - |
-| 39 | `153.72.224.208:8081` | United States Santa Clara (`US`) | Google LLC | **19.36** | - |
-| 40 | `153.72.224.208:8080` | United States Santa Clara (`US`) | Google LLC | **19.12** | - |
-| 41 | `153.72.71.139:8081` | United States Santa Clara (`US`) | Google LLC | **19.00** | - |
-| 42 | `153.72.224.232:8080` | United States Santa Clara (`US`) | Google LLC | **18.89** | - |
-| 43 | `153.72.224.80:8080` | United States Santa Clara (`US`) | Google LLC | **18.48** | - |
-| 44 | `153.72.224.80:8081` | United States Santa Clara (`US`) | Google LLC | **16.66** | - |
-| 45 | `153.72.224.88:8080` | United States Santa Clara (`US`) | Google LLC | **16.07** | - |
-| 46 | `153.72.224.88:8081` | United States Santa Clara (`US`) | Google LLC | **15.89** | - |
-| 47 | `165.85.253.72:8080` | United States Santa Clara (`US`) | Google LLC | **15.85** | - |
-| 48 | `153.72.71.213:8080` | United States Santa Clara (`US`) | Google LLC | **15.54** | - |
-| 49 | `153.72.71.213:8081` | United States Santa Clara (`US`) | Google LLC | **15.38** | - |
-| 50 | `153.72.224.176:8080` | United States Santa Clara (`US`) | Google LLC | **15.33** | - |
-| 51 | `34.105.252.3:3128` | United Kingdom London (`GB`) | Google LLC | **14.96** | - |
-| 52 | `153.72.71.171:8081` | United States Santa Clara (`US`) | Google LLC | **14.77** | - |
-| 53 | `153.72.224.104:8080` | United States Santa Clara (`US`) | Google LLC | **14.62** | - |
-| 54 | `165.85.253.72:8081` | United States Santa Clara (`US`) | Google LLC | **14.54** | - |
-| 55 | `153.72.224.184:8081` | United States Santa Clara (`US`) | Google LLC | **13.69** | - |
-| 56 | `110.242.70.68:443` | China Chengde (`CN`) | China Unicom Hebei Province Network | **13.61** | - |
-| 57 | `153.72.71.133:8080` | United States Santa Clara (`US`) | Google LLC | **13.28** | - |
-| 58 | `153.72.71.133:8081` | United States Santa Clara (`US`) | Google LLC | **13.26** | - |
-| 59 | `153.72.224.160:8080` | United States Santa Clara (`US`) | Google LLC | **13.12** | - |
-| 60 | `153.72.71.245:8080` | United States Santa Clara (`US`) | Google LLC | **13.10** | - |
-| 61 | `153.72.71.245:8081` | United States Santa Clara (`US`) | Google LLC | **13.05** | - |
-| 62 | `153.72.224.184:8080` | United States Santa Clara (`US`) | Google LLC | **12.75** | - |
-| 63 | `52.74.26.202:8080` | Singapore Singapore (`SG`) | Amazon.com, Inc. | **9.36** | 優先地區 |
-| 64 | `153.72.71.171:8080` | United States Santa Clara (`US`) | Google LLC | **12.09** | - |
-| 65 | `39.106.170.168:8080` | China Beijing (`CN`) | Hangzhou Alibaba Advertising Co | **10.97** | - |
-| 66 | `144.31.54.244:8082` | The Netherlands Amsterdam (`NL`) | Play2go International Limited | **10.40** | - |
-| 67 | `153.72.224.40:8080` | United States Santa Clara (`US`) | Google LLC | **10.10** | - |
-| 68 | `193.181.35.144:8118` | Sweden Stockholm (`SE`) | PVDataNet AB | **9.34** | - |
-| 69 | `39.106.165.196:8080` | China Beijing (`CN`) | Hangzhou Alibaba Advertising Co | **9.09** | - |
-| 70 | `114.55.168.172:8080` | China Hangzhou (`CN`) | Hangzhou Alibaba Advertising Co | **9.01** | - |
-| 71 | `35.43.246.3:34887` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **8.00** | - |
-| 72 | `153.72.224.224:8080` | United States Santa Clara (`US`) | Google LLC | **7.92** | - |
-| 73 | `63.180.203.233:19304` | Germany Frankfurt (`DE`) | Amazon.com | **7.65** | - |
-| 74 | `63.180.203.233:5765` | Germany Frankfurt (`DE`) | Amazon.com | **7.06** | - |
-| 75 | `153.72.224.168:8080` | United States Santa Clara (`US`) | Google LLC | **7.02** | - |
-| 76 | `185.195.254.72:5432` | Turkey Yamaçtepe (`TR`) | Veganet Teknolojileri ve Hizmetleri LTD STI | **6.92** | - |
-| 77 | `103.161.16.194:60099` | Vietnam Phúc Lai (`VN`) | BKSI | **6.56** | - |
-| 78 | `153.72.224.96:8080` | United States Santa Clara (`US`) | Google LLC | **6.47** | - |
-| 79 | `18.157.159.247:21400` | Germany Frankfurt (`DE`) | Amazon.com, Inc. | **6.46** | - |
-| 80 | `51.85.44.162:51995` | Israel Tel Aviv (`IL`) | Amazon.com, Inc. | **6.17** | - |
-| 81 | `13.233.81.236:8088` | India Mumbai (`IN`) | Amazon Technologies Inc. | **6.11** | - |
-| 82 | `35.43.246.3:50321` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **5.92** | - |
-| 83 | `163.61.187.18:7777` | Indonesia Bogor (`ID`) | PT Timeplus Network Media | **5.92** | - |
-| 84 | `153.72.224.16:8080` | United States Santa Clara (`US`) | Google LLC | **5.63** | - |
-| 85 | `51.17.99.135:38291` | Israel Tel Aviv (`IL`) | Amazon.com, Inc. | **5.54** | - |
-| 86 | `51.94.221.175:25388` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **5.52** | - |
-| 87 | `38.226.241.242:8080` | Indonesia Sumedang (`ID`) | PT Putra Garsel Interkoneksi | **5.44** | - |
-| 88 | `110.92.72.204:8081` | Indonesia Bojonegoro (`ID`) | NEXIS | **5.38** | - |
-| 89 | `153.72.224.216:8080` | United States Santa Clara (`US`) | Google LLC | **5.37** | - |
-| 90 | `51.85.44.162:49303` | Israel Tel Aviv (`IL`) | Amazon.com, Inc. | **5.27** | - |
-| 91 | `153.72.224.216:8081` | United States Santa Clara (`US`) | Google LLC | **5.23** | - |
-| 92 | `147.15.77.13:3128` | Brazil São Paulo (`BR`) | Oracle Corporation | **5.20** | - |
-| 93 | `153.72.224.16:8081` | United States Santa Clara (`US`) | Google LLC | **5.20** | - |
-| 94 | `201.4.68.81:8080` | Turkey Adana (`TR`) | High Speed For Internet Services L.L.C | **5.12** | - |
-| 95 | `154.201.127.23:8080` | India Noida (`IN`) | Real Time Data Services Private Limited | **5.11** | - |
-| 96 | `51.94.221.175:5762` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **5.08** | - |
-| 97 | `124.105.198.111:8087` | Philippines Malabon (`PH`) | Philippine Long Distance Telephone Co. | **5.05** | - |
-| 98 | `139.59.1.14:8080` | India Bengaluru (`IN`) | DIGITALOCEAN | **5.02** | - |
-| 99 | `190.110.34.254:999` | Dominican Republic Santiago de los Caballeros (`DO`) | WIRELESS MULTI SERVICE VARGAS CABRERA, S. R. L | **4.96** | - |
-| 100 | `154.201.126.245:8080` | India Noida (`IN`) | CtrlS | **4.89** | - |
+| 1 | `159.203.61.169:8080` | Canada Toronto (`CA`) | DigitalOcean, LLC | **123.77** | - |
+| 2 | `198.199.86.11:3128` | United States North Bergen (`US`) | DigitalOcean, LLC | **102.16** | - |
+| 3 | `198.199.86.11:8080` | United States North Bergen (`US`) | DigitalOcean, LLC | **99.70** | - |
+| 4 | `209.97.150.167:80` | United States Clifton (`US`) | DigitalOcean, LLC | **85.88** | - |
+| 5 | `198.199.86.11:80` | United States North Bergen (`US`) | DigitalOcean, LLC | **85.40** | - |
+| 6 | `209.97.150.167:3128` | United States Clifton (`US`) | DigitalOcean, LLC | **77.64** | - |
+| 7 | `138.68.60.8:3128` | United States Santa Clara (`US`) | DigitalOcean, LLC | **76.51** | - |
+| 8 | `138.68.60.8:80` | United States Santa Clara (`US`) | DigitalOcean, LLC | **75.20** | - |
+| 9 | `20.98.234.24:8080` | United States Boydton (`US`) | Microsoft Corporation | **59.30** | - |
+| 10 | `103.211.103.170:3128` | Hong Kong Kwun Tong (`HK`) | haoxiangyun | **40.70** | 優先地區 |
+| 11 | `139.162.78.109:8080` | Japan Tokyo (`JP`) | Akamai Technologies, Inc. | **35.10** | 優先地區 |
+| 12 | `139.162.78.109:3128` | Japan Tokyo (`JP`) | Akamai Technologies, Inc. | **34.65** | 優先地區 |
+| 13 | `134.209.29.120:3128` | United Kingdom Slough (`GB`) | DigitalOcean, LLC | **44.76** | - |
+| 14 | `134.209.29.120:8080` | United Kingdom Slough (`GB`) | DigitalOcean, LLC | **43.98** | - |
+| 15 | `134.209.29.120:80` | United Kingdom Slough (`GB`) | DigitalOcean, LLC | **43.89** | - |
+| 16 | `141.94.22.37:3128` | France Gravelines (`FR`) | OVH SAS | **42.11** | - |
+| 17 | `134.199.192.3:3128` | United States Douglasville (`US`) | DigitalOcean, LLC | **39.42** | - |
+| 18 | `161.35.70.249:8080` | Germany Frankfurt am Main (`DE`) | DigitalOcean, LLC | **38.25** | - |
+| 19 | `176.111.37.5:39811` | Hong Kong Tsim Sha Tsui (`HK`) | Cogento Backbone Limited | **27.73** | 優先地區 |
+| 20 | `161.35.70.249:3128` | Germany Frankfurt am Main (`DE`) | DigitalOcean, LLC | **37.00** | - |
+| 21 | `35.95.73.50:3128` | United States Boardman (`US`) | Amazon.com, Inc. | **34.89** | - |
+| 22 | `212.87.220.155:3128` | Netherlands Dronten (`NL`) | Ilia Baikov | **29.24** | - |
+| 23 | `172.238.108.191:3128` | Germany Frankfurt am Main (`DE`) | Akamai Technologies, Inc. | **25.27** | - |
+| 24 | `217.154.195.87:8888` | Germany Berlin (`DE`) | IONOS SE | **24.42** | - |
+| 25 | `209.97.150.167:8080` | United States Clifton (`US`) | DigitalOcean, LLC | **23.30** | - |
+| 26 | `172.238.103.245:3128` | Germany Frankfurt am Main (`DE`) | Akamai Technologies, Inc. | **23.16** | - |
+| 27 | `161.35.70.249:80` | Germany Frankfurt am Main (`DE`) | DigitalOcean, LLC | **21.86** | - |
+| 28 | `161.97.88.191:3128` | France Lauterbourg (`FR`) | Contabo GmbH | **18.05** | - |
+| 29 | `109.172.80.158:443` | The Netherlands Rotterdam (`NL`) | RACKTECH CO., LTD. | **17.54** | - |
+| 30 | `128.199.202.122:8080` | Singapore Singapore (`SG`) | DigitalOcean, LLC | **11.52** | 優先地區 |
+| 31 | `128.199.202.122:80` | Singapore Singapore (`SG`) | DigitalOcean, LLC | **11.45** | 優先地區 |
+| 32 | `46.232.249.209:40001` | Germany Nuremberg (`DE`) | netcup GmbH | **14.82** | - |
+| 33 | `77.42.95.221:8888` | Finland Helsinki (`FI`) | Hetzner Online GmbH | **14.41** | - |
+| 34 | `116.80.49.78:6000` | Japan Shinjuku (`JP`) | InfoSphere | **10.28** | 優先地區 |
+| 35 | `52.74.26.202:8080` | Singapore Singapore (`SG`) | Amazon.com, Inc. | **6.99** | 優先地區 |
+| 36 | `172.104.51.172:30000` | Singapore Singapore (`SG`) | Akamai Technologies | **6.69** | 優先地區 |
+| 37 | `185.195.254.72:5432` | Turkey Yamaçtepe (`TR`) | Veganet Teknolojileri ve Hizmetleri LTD STI | **8.86** | - |
+| 38 | `139.59.1.14:80` | India Bengaluru (`IN`) | DIGITALOCEAN | **7.56** | - |
+| 39 | `195.13.182.211:20612` | Latvia Riga (`LV`) | SIA Tet | **6.75** | - |
+| 40 | `165.85.253.72:8080` | United States Santa Clara (`US`) | Google LLC | **6.72** | - |
+| 41 | `194.224.186.253:8000` | Spain Terrassa (`ES`) | TDENET (Red de servicios IP) | **6.19** | - |
+| 42 | `63.180.203.233:11770` | Germany Frankfurt (`DE`) | Amazon.com | **6.18** | - |
+| 43 | `139.59.1.14:8080` | India Bengaluru (`IN`) | DIGITALOCEAN | **6.10** | - |
+| 44 | `56.228.13.15:53842` | Sweden Stockholm (`SE`) | Amazon.com | **6.04** | - |
+| 45 | `63.180.203.233:54229` | Germany Frankfurt (`DE`) | Amazon.com | **5.75** | - |
+| 46 | `51.94.221.175:3713` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **5.63** | - |
+| 47 | `13.233.81.236:8088` | India Mumbai (`IN`) | Amazon Technologies Inc. | **5.61** | - |
+| 48 | `139.59.1.14:3128` | India Bengaluru (`IN`) | DIGITALOCEAN | **5.51** | - |
+| 49 | `39.106.165.196:8080` | China Beijing (`CN`) | Hangzhou Alibaba Advertising Co | **5.49** | - |
+| 50 | `15.217.214.40:8071` | Spain Zaragoza (`ES`) | Amazon.com | **5.42** | - |
+| 51 | `51.94.221.175:8082` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **5.34** | - |
+| 52 | `78.188.64.237:3310` | Türkiye Istanbul (`TR`) | Turk Telekomunikasyon A.S | **5.32** | - |
+| 53 | `103.161.16.194:60099` | Vietnam Phúc Lai (`VN`) | BKSI | **5.29** | - |
+| 54 | `63.180.203.233:1443` | Germany Frankfurt (`DE`) | Amazon.com | **5.23** | - |
+| 55 | `45.194.90.194:8080` | India Noida (`IN`) | Shanxi Liyun Breeding Co | **5.02** | - |
+| 56 | `78.180.183.37:3310` | Türkiye Istanbul (`TR`) | Turk Telekomunikasyon A.S | **4.99** | - |
+| 57 | `165.85.253.72:8081` | United States Santa Clara (`US`) | Google LLC | **4.97** | - |
+| 58 | `94.130.195.125:8080` | Germany Nuremberg (`DE`) | Hetzner Online GmbH | **4.95** | - |
+| 59 | `45.198.10.194:9191` | Indonesia Karawang (`ID`) | PT Jaringan Lintas Artha | **4.92** | - |
+| 60 | `38.156.23.26:999` | Dominican Republic Santo Domingo Este (`DO`) | Visnetwork SRL | **4.82** | - |
+| 61 | `63.180.203.233:55098` | Germany Frankfurt (`DE`) | Amazon.com | **4.65** | - |
+| 62 | `63.180.203.233:31525` | Germany Frankfurt (`DE`) | Amazon.com | **4.57** | - |
+| 63 | `35.43.246.3:26969` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **4.33** | - |
+| 64 | `84.36.141.180:1981` | Egypt Al Qāhirah al Jadīdah (`EG`) | EgyNet Network | **4.31** | - |
+| 65 | `63.180.203.233:23499` | Germany Frankfurt (`DE`) | Amazon.com | **4.29** | - |
+| 66 | `63.180.203.233:5753` | Germany Frankfurt (`DE`) | Amazon.com | **4.28** | - |
+| 67 | `51.94.221.175:37072` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **4.20** | - |
+| 68 | `18.217.248.118:51721` | United States Columbus (`US`) | Amazon.com, Inc. | **4.18** | - |
+| 69 | `45.65.137.218:999` | Colombia Tibú (`CO`) | Telecomunicaciones Del Catatumbo S.A.S | **4.18** | - |
+| 70 | `114.249.231.76:8888` | China Beijing (`CN`) | China Unicom Beijing Province Network | **4.08** | - |
+| 71 | `102.244.78.61:8083` | Cameroon Garoua (`CM`) | Orange CAM INTERNET | **4.08** | - |
+| 72 | `110.76.147.26:1111` | Indonesia Kutoarjo (`ID`) | PT Pika Media Komunika | **4.04** | - |
+| 73 | `45.174.168.10:999` | Mexico Tulancingo (`MX`) | Telecomunicaciones Otomies | **3.95** | - |
+| 74 | `98.94.14.234:37654` | United States Ashburn (`US`) | Amazon.com, Inc. | **3.94** | - |
+| 75 | `35.43.85.195:6680` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.90** | - |
+| 76 | `39.106.170.168:8080` | China Beijing (`CN`) | Hangzhou Alibaba Advertising Co | **3.90** | - |
+| 77 | `51.94.221.175:6624` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.90** | - |
+| 78 | `38.7.23.109:999` | Mexico Ciudad Hidalgo (`MX`) | Internet Telefonia Y TV De Michoacan SA De CV | **3.87** | - |
+| 79 | `35.43.85.195:6588` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.82** | - |
+| 80 | `160.19.110.130:8082` | Indonesia Bogor (`ID`) | PT Chiabinet Jaringan Multimedia | **3.75** | - |
+| 81 | `37.230.58.20:999` | Paraguay Capiatá (`PY`) | Startelecom S.A. | **3.73** | - |
+| 82 | `38.172.129.170:999` | Peru Lima (`PE`) | Conex TV E.I.R.L | **3.72** | - |
+| 83 | `38.210.201.192:999` | Mexico Aguascalientes (`MX`) | Cogent Communications | **3.71** | - |
+| 84 | `13.203.208.22:51549` | India Mumbai (`IN`) | Amazon.com, Inc. | **3.69** | - |
+| 85 | `103.103.42.89:8080` | Pakistan Gujranwala (`PK`) | TELECOMMUNICATION AND TECHNOLOGY MASTERS (PVT.) LIMITED | **3.67** | - |
+| 86 | `154.59.56.78:999` | Venezuela Santa Cruz de Mora (`VE`) | Cogent Communications | **3.65** | - |
+| 87 | `35.43.246.3:25715` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.65** | - |
+| 88 | `63.180.203.233:12648` | Germany Frankfurt (`DE`) | Amazon.com | **3.63** | - |
+| 89 | `38.225.34.109:999` | Peru San Juan de Lurigancho (`PE`) | Conex TV E.I.R.L | **3.61** | - |
+| 90 | `35.43.246.3:6194` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.60** | - |
+| 91 | `170.84.93.122:8080` | Brazil Novo Santo Antônio (`BR`) | Bomfim E Sousa Ltda | **3.58** | - |
+| 92 | `168.228.44.66:999` | Honduras Yoro (`HN`) | CABLE NACIONAL, S.A | **3.57** | - |
+| 93 | `187.245.214.246:999` | Mexico Las Margaritas (`MX`) | Mega Cable, S.A. de C.V. | **3.56** | - |
+| 94 | `114.252.203.209:8888` | China Jinrongjie (`CN`) | China Unicom Beijing Province Network | **3.55** | - |
+| 95 | `160.191.180.145:8089` | Indonesia Purworejo (`ID`) | PT.Global Media Data Prima | **3.55** | - |
+| 96 | `102.244.78.61:8087` | Cameroon Garoua (`CM`) | Orange CAM INTERNET | **3.51** | - |
+| 97 | `114.246.192.139:8888` | China Beijing (`CN`) | China Unicom Beijing Province Network | **3.50** | - |
+| 98 | `35.43.85.195:8282` | Spain Zaragoza (`ES`) | Amazon.com, Inc. | **3.43** | - |
+| 99 | `18.222.231.188:49232` | United States Columbus (`US`) | Amazon.com, Inc. | **3.41** | - |
+| 100 | `103.159.194.169:8085` | Indonesia Kudus (`ID`) | PT Giga Digital Nusantara | **3.39** | - |
